@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Entry Watch PRO</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131b2e;--panel2:#19243a;--line:#263550;--text:#eaf0ff;--muted:#91a1bd;--green:#32d296;--red:#ff647c;--yellow:#ffc857;--blue:#6ea8fe}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#0b1020,#10192b);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text)}
+header{padding:22px max(16px,calc((100% - 1200px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+h1{font-size:clamp(20px,4vw,28px);margin:0;letter-spacing:.2px}h1 span{color:var(--blue)}.sub{color:var(--muted);margin-top:4px}
+.wrap{max-width:1200px;margin:0 auto;padding:18px 16px 36px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{background:rgba(19,27,46,.94);border:1px solid var(--line);border-radius:16px;padding:16px;min-width:0}.wide{grid-column:span 8}.side{grid-column:span 4}.full{grid-column:1/-1}.half{grid-column:span 6}.third{grid-column:span 4}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}select,input,button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px}button{cursor:pointer;font-weight:650}button:hover{filter:brightness(1.15)}button.primary{background:#1d4778;border-color:#376aa8}button.good{background:#174b3b;border-color:#247d60}button.danger{background:#542535;border-color:#873b50}
+.controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.controls>div{min-width:110px;flex:1}
+.price{font-size:clamp(26px,5vw,36px);font-weight:750;letter-spacing:-1px;margin:4px 0}.change{font-weight:700}.muted{color:var(--muted)}.status{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--yellow);display:inline-block}.dot.live{background:var(--green)}.dot.off{background:var(--red)}
+.signal{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:12px;background:var(--panel2);margin-top:12px}.signal strong{font-size:20px}.tag{padding:5px 9px;border-radius:7px;font-size:12px;font-weight:750;background:#28344b;color:var(--muted)}.tag.buy{background:#174b3b;color:var(--green)}.tag.sell{background:#542535;color:var(--red)}.tag.wait{background:#493b1e;color:var(--yellow)}
+canvas{width:100%;height:280px;display:block;margin-top:8px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.metric{background:var(--panel2);padding:10px;border-radius:10px}.metric small{display:block;color:var(--muted);font-size:11px}.metric b{font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600}
+.log{max-height:230px;overflow:auto}.log p{margin:0;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.warning{border:1px solid #6b5429;background:#302817;color:#f5d38a;padding:12px;border-radius:11px;font-size:12px}
+footer{color:var(--muted);font-size:12px;margin-top:16px;text-align:center}
+@media(max-width:800px){.wide,.side,.half,.third{grid-column:1/-1}.metrics{grid-template-columns:repeat(2,1fr)}canvas{height:230px}}
+</style>
+<link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#0b1020"></head>
+<body>
+<header>
+ <div><h1>Crypto Entry Watch <span>PRO</span></h1><div class="sub">Panel de análisis · velas 1 minuto · alertas técnicas</div></div>
+ <div class="status"><i class="dot" id="connDot"></i><span id="connection">Conectando a Binance…</span></div>
+</header>
+<main class="wrap">
+<div class="grid">
+ <section class="card full">
+  <div class="controls">
+   <div><label for="asset">Criptomoneda</label><select id="asset"><option value="btcusdt">BTC / USDT</option><option value="ethusdt">ETH / USDT</option><option value="solusdt">SOL / USDT</option><option value="bnbusdt">BNB / USDT</option><option value="xrpusdt">XRP / USDT</option><option value="adausdt">ADA / USDT</option><option value="dogeusdt">DOGE / USDT</option><option value="avaxusdt">AVAX / USDT</option></select></div>
+   <div><label for="interval">Intervalo de vela</label><select id="interval"><option value="1m">1 minuto</option><option value="3m">3 minutos</option><option value="5m">5 minutos</option></select></div>
+   <div><label for="threshold">Filtro de señal</label><select id="threshold"><option value="2">Normal (2/5)</option><option value="3" selected>Estricto (3/5)</option><option value="4">Muy estricto (4/5)</option></select></div>
+   <div><label for="risk">Stop de simulación (%)</label><input id="risk" type="number" min="0.1" max="10" step="0.1" value="0.8"></div>
+   <div><label for="target">Objetivo (%)</label><input id="target" type="number" min="0.1" max="20" step="0.1" value="1.2"></div>
+   <button id="notify" class="primary">Activar avisos</button>
+  </div>
+ </section>
+ <section class="card wide">
+  <div class="muted" id="pair">BTC / USDT</div><div class="price" id="price">—</div><div class="change" id="change">Esperando precio…</div>
+  <canvas id="chart" width="900" height="320" aria-label="Gráfico de velas"></canvas>
+  <div class="metrics">
+   <div class="metric"><small>EMA 9 / EMA 21</small><b id="ema">—</b></div>
+   <div class="metric"><small>RSI (14)</small><b id="rsi">—</b></div>
+   <div class="metric"><small>MACD</small><b id="macd">—</b></div>
+   <div class="metric"><small>Volumen reciente</small><b id="volume">—</b></div>
+  </div>
+ </section>
+ <section class="card side">
+  <div class="muted">DECISIÓN DEL BOT</div>
+  <div class="signal"><div><div class="muted">Señal actual</div><strong id="signalText">ESPERAR</strong></div><span class="tag wait" id="signalTag">SIN SEÑAL</span></div>
+  <p class="muted" id="signalReason">Recopilando velas para calcular indicadores…</p>
+  <div class="metrics" style="grid-template-columns:repeat(2,1fr)">
+   <div class="metric"><small>Fuerza alcista</small><b id="bull">0 / 5</b></div>
+   <div class="metric"><small>Fuerza bajista</small><b id="bear">0 / 5</b></div>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <div class="muted">POSICIÓN SIMULADA</div>
+  <div class="price" style="font-size:24px" id="position">Sin posición</div>
+  <div class="muted" id="pnl">No se ejecutan órdenes reales.</div>
+  <div class="controls" style="margin-top:12px"><button class="good" id="simBuy">Simular entrada</button><button class="danger" id="simSell">Cerrar simulación</button></div>
+ </section>
+ <section class="card half">
+  <h3 style="margin:0 0 12px">Resumen de indicadores</h3>
+  <table><tbody>
+   <tr><td>EMA 9 frente a EMA 21</td><td id="emaState">—</td></tr>
+   <tr><td>RSI</td><td id="rsiState">—</td></tr>
+   <tr><td>MACD</td><td id="macdState">—</td></tr>
+   <tr><td>Volumen</td><td id="volState">—</td></tr>
+   <tr><td>Tendencia últimas 5 velas</td><td id="trendState">—</td></tr>
+  </tbody></table>
+ </section>
+ <section class="card half">
+  <h3 style="margin:0 0 12px">Registro de señales</h3><div class="log" id="log"><p class="muted">Todavía no hay señales.</p></div>
+ </section>
+ <section class="card full">
+  <div class="warning"><b>Riesgo:</b> este panel solo analiza datos públicos y genera avisos orientativos. No predice el mercado ni garantiza resultados. Las comisiones, el deslizamiento y la latencia pueden convertir una señal aparentemente positiva en una pérdida. No invierte ni retira dinero automáticamente.</div>
+ </section>
+</div>
+<footer>Datos públicos de Binance · sin claves API · sin conexión a cuentas · uso educativo</footer>
+</main>
+<script>
+(() => {
+ const $=id=>document.getElementById(id);
+ const assets=$('asset'), interval=$('interval');
+ let candles=[], lastPrice=0, socket=null, reconnectTimer=null, signalKey='', position=null, notifyOn=false;
+ const fmt=n=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('es-ES',{maximumFractionDigits:n>100?2:6});
+ const pct=n=>(n>=0?'+':'')+n.toFixed(2)+'%';
+ function setConnection(text,state){$('connection').textContent=text;$('connDot').className='dot '+(state||'');}
+ function pairName(){return assets.options[assets.selectedIndex].text;}
+ function streamUrl(){return `wss://stream.binance.com:9443/ws/${assets.value}@kline_${interval.value}`;}
+ function disconnect(){if(socket){socket.onclose=null;socket.close();socket=null;}clearTimeout(reconnectTimer);}
+ async function loadHistory(){
+   const url=`https://api.binance.com/api/v3/klines?symbol=${assets.value.toUpperCase()}&interval=${interval.value}&limit=160`;
+   const r=await fetch(url);if(!r.ok)throw Error('No se pudo cargar el histórico');
+   const data=await r.json();candles=data.map(k=>({time:k[0],open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]}));lastPrice=candles.at(-1)?.close||0;
+ }
+ function connect(){
+  disconnect();setConnection('Conectando…','');
+  socket=new WebSocket(streamUrl());
+  socket.onopen=()=>setConnection('Datos en directo','live');
+  socket.onmessage=e=>{
+   try{const msg=JSON.parse(e.data),k=msg.k;if(!k)return;
+    const c={time:k.t,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v};
+    const idx=candles.findIndex(x=>x.time===c.time);
+    if(idx>=0)candles[idx]=c;else candles.push(c);
+    candles=candles.slice(-180);lastPrice=c.close;render();
+   }catch(err){}
+  };
+  socket.onerror=()=>setConnection('Problema de conexión','off');
+  socket.onclose=()=>{setConnection('Reconectando…','off');reconnectTimer=setTimeout(connect,2500);};
+ }
+ function ema(values,period){if(values.length<period)return [];const k=2/(period+1);let out=[],prev=values.slice(0,period).reduce((a,b)=>a+b,0)/period;out[period-1]=prev;for(let i=period;i<values.length;i++){prev=values[i]*k+prev*(1-k);out[i]=prev;}return out;}
+ function rsi(values,period=14){if(values.length<=period)return null;let gain=0,loss=0;for(let i=1;i<=period;i++){let d=values[i]-values[i-1];gain+=Math.max(d,0);loss+=Math.max(-d,0);}gain/=period;loss/=period;for(let i=period+1;i<values.length;i++){let d=values[i]-values[i-1];gain=(gain*(period-1)+Math.max(d,0))/period;loss=(loss*(period-1)+Math.max(-d,0))/period;}return loss===0?100:100-100/(1+gain/loss);}
+ function compute(){
+  const cs=candles,cl=cs.map(c=>c.close),vol=cs.map(c=>c.volume);
+  const e9=ema(cl,9),e21=ema(cl,21),e12=ema(cl,12),e26=ema(cl,26);
+  const macdLine=cl.map((_,i)=>e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null);
+  const signalLine=ema(macdLine.filter(v=>v!=null),9);const m=macdLine.at(-1),ms=signalLine.at(-1);
+  const rv=rsi(cl),last=cs.at(-1),avgVol=vol.slice(-21,-1).reduce((a,b)=>a+b,0)/Math.max(1,vol.slice(-21,-1).length);
+  const bull=[e9.at(-1)>e21.at(-1),rv!=null&&rv>50&&rv<70,m!=null&&ms!=null&&m>ms,last.volume>avgVol,cl.at(-1)>cl.at(-6)];
+  const bear=[e9.at(-1)<e21.at(-1),rv!=null&&rv<50&&rv>30,m!=null&&ms!=null&&m<ms,last.volume>avgVol,cl.at(-1)<cl.at(-6)];
+  return {e9:e9.at(-1),e21:e21.at(-1),rv,m,ms,avgVol,bull:bull.filter(Boolean).length,bear:bear.filter(Boolean).length,bullFlags:bull,bearFlags:bear};
+ }
+ function render(){
+  if(!candles.length)return;
+  const c=candles.at(-1),first=candles.at(-2)||c,change=(c.close-first.close)/first.close*100;
+  $('pair').textContent=pairName();$('price').textContent=fmt(c.close)+' USDT';$('change').textContent=pct(change)+' en la vela actual';$('change').style.color=change>=0?'var(--green)':'var(--red)';
+  const x=compute();$('ema').textContent=fmt(x.e9)+' / '+fmt(x.e21);$('rsi').textContent=fmt(x.rv);$('macd').textContent=fmt(x.m);$('volume').textContent=fmt(c.volume);
+  $('bull').textContent=x.bull+' / 5';$('bear').textContent=x.bear+' / 5';
+  $('emaState').textContent=x.e9>x.e21?'Alcista':'Bajista';$('rsiState').textContent=x.rv==null?'—':x.rv.toFixed(1)+(x.rv>70?' · sobrecompra':x.rv<30?' · sobreventa':'');
+  $('macdState').textContent=x.m>x.ms?'Alcista':'Bajista';$('volState').textContent=c.volume>x.avgVol?'Superior a media':'Normal/bajo';
+  $('trendState').textContent=c.close>candles[Math.max(0,candles.length-6)].close?'Alcista':'Bajista';
+  drawChart();
+  const threshold=+$('threshold').value;
+  let type='WAIT',reason='No hay suficientes condiciones coincidentes.';
+  if(x.bull>=threshold&&x.bull>x.bear){type='BUY';reason=`Coinciden ${x.bull} de 5 condiciones alcistas. Confirmar antes de operar.`;}
+  else if(x.bear>=threshold&&x.bear>x.bull){type='SELL';reason=`Coinciden ${x.bear} de 5 condiciones bajistas. Considera proteger una posición.`;}
+  $('signalText').textContent=type==='BUY'?'POSIBLE ENTRADA':type==='SELL'?'POSIBLE SALIDA':'ESPERAR';
+  $('signalTag').textContent=type==='BUY'?'ALCISTA':type==='SELL'?'BAJISTA':'SIN SEÑAL';$('signalTag').className='tag '+(type==='BUY'?'buy':type==='SELL'?'sell':'wait');
+  $('signalReason').textContent=reason;
+  const key=`${assets.value}-${interval.value}-${c.time}-${type}`;
+  if(type!=='WAIT'&&key!==signalKey){signalKey=key;addLog(type,reason,c.close);if(notifyOn&&Notification.permission==='granted')new Notification(`Crypto Entry Watch: ${type==='BUY'?'Posible entrada':'Posible salida'}`,{body:`${pairName()} · ${fmt(c.close)} USDT · ${reason}`});}
+  updatePosition(c.close);
+ }
+ function drawChart(){
+  const canvas=$('chart'),ctx=canvas.getContext('2d'),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  canvas.width=Math.max(300,rect.width*dpr);canvas.height=280*dpr;ctx.scale(dpr,dpr);
+  const w=canvas.width/dpr,h=canvas.height/dpr,cs=candles.slice(-70);if(!cs.length)return;
+  const min=Math.min(...cs.map(c=>c.low)),max=Math.max(...cs.map(c=>c.high)),pad=(max-min)*.08||1,lo=min-pad,hi=max+pad;
+  const y=v=>h-18-(v-lo)/(hi-lo)*(h-36),step=w/cs.length,cw=Math.max(2,step*.58);
+  ctx.clearRect(0,0,w,h);ctx.strokeStyle='#263550';ctx.fillStyle='#91a1bd';ctx.font='11px system-ui';
+  for(let i=0;i<5;i++){let yy=15+i*(h-30)/4;ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(w,yy);ctx.stroke();ctx.fillText(fmt(hi-(hi-lo)*i/4),4,yy-3);}
+  cs.forEach((c,i)=>{const x=i*step+step/2,up=c.close>=c.open;ctx.strokeStyle=ctx.fillStyle=up?'#32d296':'#ff647c';ctx.beginPath();ctx.moveTo(x,y(c.high));ctx.lineTo(x,y(c.low));ctx.stroke();let top=y(Math.max(c.open,c.close)),bottom=y(Math.min(c.open,c.close));ctx.fillRect(x-cw/2,top,cw,Math.max(1,bottom-top));});
+  const closes=cs.map(c=>c.close),e=ema(closes,9);ctx.strokeStyle='#6ea8fe';ctx.lineWidth=1.5;ctx.beginPath();let started=false;e.forEach((v,i)=>{if(v==null)return;const xx=i*step+step/2,yy=y(v);if(!started){ctx.moveTo(xx,yy);started=true;}else ctx.lineTo(xx,yy);});ctx.stroke();ctx.lineWidth=1;
+ }
+ function addLog(type,reason,price){const box=$('log');if(box.querySelector('.muted'))box.innerHTML='';const p=document.createElement('p');p.innerHTML=`<b style="color:${type==='BUY'?'var(--green)':'var(--red)'}">${type==='BUY'?'ENTRADA':'SALIDA'}</b> · ${new Date().toLocaleTimeString('es-ES')}<br>${pairName()} · ${fmt(price)} USDT<br><span class="muted">${reason}</span>`;box.prepend(p);while(box.children.length>50)box.lastChild.remove();}
+ function updatePosition(price){
+  if(!position){$('position').textContent='Sin posición';$('pnl').textContent='No se ejecutan órdenes reales.';return;}
+  const pnl=(price-position.entry)/position.entry*100;
+  $('position').textContent='Entrada simulada: '+fmt(position.entry);
+  $('pnl').textContent='Resultado simulado: '+pct(pnl)+' · Stop '+fmt(position.stop)+' · Objetivo '+fmt(position.target);
+  if(price<=position.stop||price>=position.target){const why=price<=position.stop?'Stop simulado alcanzado':'Objetivo simulado alcanzado';addLog('SELL',why,price);position=null;$('position').textContent='Posición cerrada';$('pnl').textContent=why+' (simulación)';}
+ }
+ $('simBuy').onclick=()=>{if(!lastPrice)return;const s=Math.max(.1,+$('risk').value||.8)/100,t=Math.max(.1,+$('target').value||1.2)/100;position={entry:lastPrice,stop:lastPrice*(1-s),target:lastPrice*(1+t)};updatePosition(lastPrice);addLog('BUY','Entrada manual de prueba (simulada)',lastPrice);};
+ $('simSell').onclick=()=>{if(position){addLog('SELL','Cierre manual de simulación',lastPrice);position=null;updatePosition(lastPrice);}};
+ $('notify').onclick=async()=>{if(!('Notification'in window)){alert('Este navegador no admite avisos.');return;}const p=await Notification.requestPermission();notifyOn=p==='granted';$('notify').textContent=notifyOn?'Avisos activados':'Activar avisos';};
+ async function restart(){candles=[];signalKey='';try{await loadHistory();render();connect();}catch(e){setConnection('Error al cargar. Reintentando…','off');setTimeout(restart,4000);}}
+ assets.onchange=restart;interval.onchange=restart;$('threshold').onchange=render;
+ window.addEventListener('resize',drawChart);
+ restart();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+}
+</script></body>
+</html>

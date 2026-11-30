@@ -1,0 +1,15 @@
+Crypto Entry Watch PRO — aplicación web instalable
+
+Incluye:
+- index.html: panel de análisis y señales
+- manifest.webmanifest: configuración de aplicación instalable
+- service-worker.js: caché básica para abrir la interfaz sin conexión
+- iconos de aplicación
+
+Instalación en Android:
+1. Sube el contenido de esta carpeta a un hosting HTTPS (por ejemplo, GitHub Pages).
+2. Abre la dirección HTTPS en Chrome.
+3. Menú ⋮ > “Instalar aplicación” o “Añadir a pantalla de inicio”.
+4. La app aparecerá como icono en el móvil.
+
+Los precios en directo y las notificaciones requieren conexión. No ejecuta operaciones reales.
